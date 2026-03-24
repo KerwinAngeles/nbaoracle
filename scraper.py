@@ -11,6 +11,8 @@ Endpoints used:
 
 import httpx
 import asyncio
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from difflib import get_close_matches
 from typing import Optional
 
@@ -211,10 +213,11 @@ def _parse_home_away(schedule_data: dict, team_id: str) -> tuple[str, str]:
 # ── Today's scoreboard ────────────────────────────────────────────────────────
 
 async def get_scoreboard(date_str: str = None) -> dict:
-    """Fetch NBA scoreboard. date_str format: YYYYMMDD (defaults to today)."""
-    params = {"limit": "20"}
-    if date_str:
-        params["dates"] = date_str
+    """Fetch NBA scoreboard. date_str format: YYYYMMDD (defaults to today in ET)."""
+    # Always pass an explicit date — without it ESPN may return yesterday's results
+    if not date_str:
+        date_str = datetime.now(ZoneInfo("America/New_York")).strftime("%Y%m%d")
+    params = {"limit": "20", "dates": date_str}
     try:
         return await _get(f"{ESPN_BASE}/scoreboard", params)
     except Exception as e:

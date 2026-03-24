@@ -10,7 +10,7 @@ from analyzer import analyze_team
 from predictor import predict_all_games
 
 app = FastAPI(title="NBA Championship Oracle")
-app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/assets", StaticFiles(directory="frontend/dist/assets"), name="assets")
 
 
 class AnalyzeRequest(BaseModel):
@@ -19,7 +19,7 @@ class AnalyzeRequest(BaseModel):
 
 @app.get("/", response_class=HTMLResponse)
 async def root():
-    with open("static/index.html", encoding="utf-8") as f:
+    with open("frontend/dist/index.html", encoding="utf-8") as f:
         return f.read()
 
 
@@ -43,8 +43,6 @@ async def games_today(date: str = Query(None, description="Date YYYYMMDD, defaul
     """Fetch today's NBA games and predict outcomes for each matchup."""
     # 1. Get scoreboard + standings (needed for team stats)
 
-     if not date:
-        date = datetime.now().strftime("%Y%m%d")
 
     scoreboard_raw, standings_raw = await asyncio.gather(
         get_scoreboard(date),
