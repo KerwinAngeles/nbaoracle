@@ -8,7 +8,7 @@
       </button>
       <div class="header-brand">
         <span class="brand-dot"></span>
-        NBA ORACLE
+        NEURALHOOP
         <span class="brand-dot"></span>
       </div>
       <div class="header-season">2025-26 SEASON</div>
@@ -112,7 +112,7 @@
       <div class="panel panel-verdict glass-card animate-in" style="--delay:0.3s">
         <div class="panel-header">
           <span class="panel-icon">🔮</span>
-          ORACLE VERDICT
+          NEURALHOOP VERDICT
         </div>
         <div class="verdict-text">
           <span class="verdict-cursor">▌</span>
@@ -252,7 +252,7 @@
 
     <!-- Footer ──────────────────────────────────────────── -->
     <footer class="results-footer">
-      <div class="hex-divider"><span>// ANALYSIS COMPLETE — NBA ORACLE v2.0</span></div>
+      <div class="hex-divider"><span>// ANALYSIS COMPLETE — NEURALHOOP v2.0</span></div>
       <button class="btn-neon" @click="$emit('back')"><span>← NEW ANALYSIS</span></button>
     </footer>
 

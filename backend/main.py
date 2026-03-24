@@ -1,4 +1,5 @@
 import asyncio
+from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
@@ -9,8 +10,10 @@ from ai_data import enrich_team_data
 from analyzer import analyze_team
 from predictor import predict_all_games
 
-app = FastAPI(title="NBA Championship Oracle")
-app.mount("/assets", StaticFiles(directory="frontend/dist/assets"), name="assets")
+FRONTEND_DIST = Path(__file__).parent.parent / "frontend" / "dist"
+
+app = FastAPI(title="NeuralHoop")
+app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
 
 
 class AnalyzeRequest(BaseModel):
@@ -19,7 +22,7 @@ class AnalyzeRequest(BaseModel):
 
 @app.get("/", response_class=HTMLResponse)
 async def root():
-    with open("frontend/dist/index.html", encoding="utf-8") as f:
+    with open(FRONTEND_DIST / "index.html", encoding="utf-8") as f:
         return f.read()
 
 

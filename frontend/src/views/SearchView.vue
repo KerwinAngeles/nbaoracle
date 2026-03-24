@@ -17,8 +17,8 @@
       <div class="hero-text">
         <div class="hero-tag">// SYSTEM ONLINE — 2025-26 SEASON</div>
         <h1 class="hero-title">
-          <span class="title-line-1">NBA</span>
-          <span class="title-line-2 neon-text-cyan">ORACLE</span>
+          <span class="title-line-1">NEURAL</span>
+          <span class="title-line-2 neon-text-cyan">HOOP</span>
         </h1>
         <p class="hero-sub">
           Championship Intelligence · Powered by AI + ESPN Live Data
@@ -106,7 +106,7 @@
 
     <!-- Footer ──────────────────────────────────────────── -->
     <footer class="hero-footer">
-      <div class="hex-divider"><span>// NBA CHAMPIONSHIP ORACLE v2.0</span></div>
+      <div class="hex-divider"><span>// NEURALHOOP v2.0</span></div>
     </footer>
   </div>
 </template>

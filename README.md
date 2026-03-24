@@ -1,4 +1,4 @@
-# NBA Oracle
+# NeuralHoop
 
 Aplicación web que analiza equipos de la NBA en tiempo real y predice resultados de partidos usando inteligencia artificial. Combina datos en vivo de ESPN con análisis generado por un LLM para evaluar las probabilidades de campeonato de cada equipo.
 
@@ -23,6 +23,25 @@ Aplicación web que analiza equipos de la NBA en tiempo real y predice resultado
 - [Vue 3](https://vuejs.org/) — framework reactivo
 - [Vite](https://vitejs.dev/) — bundler y servidor de desarrollo
 - [Chart.js](https://www.chartjs.org/) + [vue-chartjs](https://vue-chartjs.org/) — gráficos radar y visualizaciones
+
+## Estructura del proyecto
+
+```
+nba-oracle/
+├── backend/
+│   ├── main.py          # API FastAPI + rutas
+│   ├── scraper.py       # Scraping de datos ESPN
+│   ├── ai_data.py       # Enriquecimiento de datos con IA
+│   ├── analyzer.py      # Análisis de campeonato con IA
+│   ├── predictor.py     # Predicción de partidos con IA
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── components/  # RadarChart, ProbabilityRing
+│   │   └── views/       # LoadingView, ResultsView
+│   └── dist/            # Build generado por Vite
+└── .env                 # Variables de entorno (no incluido en el repo)
+```
 
 ## Requisitos previos
 
@@ -50,7 +69,7 @@ OPENAI_API_KEY=tu_api_key_aqui
 ### 3. Instalar dependencias del backend
 
 ```bash
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 ```
 
 ### 4. Instalar dependencias y compilar el frontend
@@ -65,7 +84,7 @@ cd ..
 ### 5. Iniciar el servidor
 
 ```bash
-uvicorn main:app --reload
+uvicorn backend.main:app --reload
 ```
 
 La aplicación estará disponible en `http://localhost:8000`.
