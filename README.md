@@ -40,6 +40,7 @@ nba-oracle/
 │   │   ├── components/  # RadarChart, ProbabilityRing
 │   │   └── views/       # LoadingView, ResultsView
 │   └── dist/            # Build generado por Vite
+├── screenshots/         # Capturas de la aplicación
 └── .env                 # Variables de entorno (no incluido en el repo)
 ```
 
@@ -87,8 +88,6 @@ cd ..
 uvicorn backend.main:app --reload
 ```
 
-La aplicación estará disponible en `http://localhost:8000`.
-
 ## Endpoints de la API
 
 | Método | Ruta                         | Descripción                    |
@@ -106,8 +105,8 @@ curl -X POST http://localhost:8000/analyze \
   -d '{"team": "Boston Celtics"}'
 ```
 
-![alt text](Screenshot_24-3-2026_14376_localhost.jpeg)
+![HOME](screenshots/Home.jpeg)
 
-![alt text](image.png)
+![PREDICTION GAME](screenshots/PreditionGame.png)
 
-![alt text](image-1.png)
+![PREDICTION CHAMPION](screenshots/PreditionChampion.png)

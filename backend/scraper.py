@@ -24,6 +24,22 @@ HEADERS    = {
     "Accept": "application/json",
 }
 
+# ── Static enrichment tables ──────────────────────────────────────────────────
+
+# Only Denver has a meaningful altitude disadvantage for visiting teams (~1,609 m)
+_ALTITUDE_TEAMS = {"DEN"}
+
+# Timezone of each team's home arena (ET = base; CT = ET-1; MT = ET-2; PT = ET-3)
+_TEAM_TIMEZONE: dict[str, str] = {
+    "BOS": "ET", "NYK": "ET", "BKN": "ET", "PHI": "ET", "TOR": "ET",
+    "MIA": "ET", "ATL": "ET", "CHA": "ET", "ORL": "ET", "WAS": "ET",
+    "CLE": "ET", "DET": "ET", "IND": "ET", "MIL": "ET",
+    "CHI": "CT", "MEM": "CT", "NOP": "CT", "SAS": "CT",
+    "HOU": "CT", "DAL": "CT", "MIN": "CT", "OKC": "CT",
+    "DEN": "MT", "UTA": "MT", "PHX": "MT",
+    "LAL": "PT", "LAC": "PT", "GSW": "PT", "SAC": "PT", "POR": "PT",
+}
+
 
 # ── HTTP helper ────────────────────────────────────────────────────────────────
 
@@ -169,6 +185,52 @@ async def get_schedule(team_id: str) -> dict:
         return {}
 
 
+def _parse_rest_days(schedule_data: dict) -> int:
+    """Days since the team's last completed game (= rest entering today's game)."""
+    today = datetime.now(ZoneInfo("America/New_York")).date()
+    last_game_date = None
+    try:
+        for event in schedule_data.get("events", []):
+            comp = event.get("competitions", [{}])[0]
+            if not comp.get("status", {}).get("type", {}).get("completed", False):
+                continue
+            date_str = event.get("date", "")
+            if not date_str:
+                continue
+            game_date = datetime.fromisoformat(date_str.replace("Z", "+00:00")).date()
+            if game_date < today and (last_game_date is None or game_date > last_game_date):
+                last_game_date = game_date
+    except Exception:
+        pass
+    if last_game_date is None:
+        return 1
+    return max(0, (today - last_game_date).days)
+
+
+def _parse_head_to_head(schedule_data: dict, team_id: str, opponent_id: str) -> str:
+    """Season W-L record against a specific opponent."""
+    wins = losses = 0
+    try:
+        for event in schedule_data.get("events", []):
+            comp = event.get("competitions", [{}])[0]
+            if not comp.get("status", {}).get("type", {}).get("completed", False):
+                continue
+            competitor_ids = [str(c.get("team", {}).get("id", "")) for c in comp.get("competitors", [])]
+            if str(opponent_id) not in competitor_ids:
+                continue
+            for c in comp.get("competitors", []):
+                if str(c.get("team", {}).get("id", "")) == str(team_id):
+                    if c.get("winner"):
+                        wins += 1
+                    else:
+                        losses += 1
+    except Exception:
+        pass
+    if wins + losses == 0:
+        return "No previous meetings this season"
+    return f"{wins}-{losses} this season"
+
+
 def _parse_recent_form(schedule_data: dict, team_id: str, n: int = 10) -> str:
     form = []
     try:
@@ -261,6 +323,19 @@ def parse_scoreboard(data: dict) -> list[dict]:
         odds_list = comp.get("odds", [])
         odds_obj  = odds_list[0] if odds_list else {}
 
+        # Injury report: list of {player, team_abbr, status}
+        injuries = []
+        for inj in comp.get("injuries", []):
+            for player_inj in inj.get("injuries", [inj]) if "injuries" in inj else [inj]:
+                name   = player_inj.get("athlete", {}).get("displayName", "")
+                status = player_inj.get("status", "")
+                team_a = player_inj.get("team", {}).get("abbreviation", "")
+                if name and status:
+                    injuries.append({"player": name, "team": team_a, "status": status})
+
+        home_team = _team(home_raw)
+        away_team = _team(away_raw)
+
         games.append({
             "gameId":      event.get("id", ""),
             "name":        event.get("name", ""),
@@ -268,11 +343,15 @@ def parse_scoreboard(data: dict) -> list[dict]:
             "status":      status,
             "shortDetail": short_detail,
             "venue":       comp.get("venue", {}).get("fullName", "N/A"),
-            "home":        _team(home_raw),
-            "away":        _team(away_raw),
+            "home":        home_team,
+            "away":        away_team,
+            "injuries":    injuries,
+            "homeIsAltitude": home_team["abbreviation"] in _ALTITUDE_TEAMS,
+            "homeTimezone":   _TEAM_TIMEZONE.get(home_team["abbreviation"], "ET"),
+            "awayTimezone":   _TEAM_TIMEZONE.get(away_team["abbreviation"], "ET"),
             "odds": {
-                "spread":     odds_obj.get("details", "N/A"),
-                "overUnder":  odds_obj.get("overUnder", "N/A"),
+                "spread":       odds_obj.get("details", "N/A"),
+                "overUnder":    odds_obj.get("overUnder", "N/A"),
                 "homeTeamOdds": odds_obj.get("homeTeamOdds", {}).get("moneyLine", "N/A"),
                 "awayTeamOdds": odds_obj.get("awayTeamOdds", {}).get("moneyLine", "N/A"),
             },
@@ -280,11 +359,19 @@ def parse_scoreboard(data: dict) -> list[dict]:
     return games
 
 
-async def get_team_quick_stats(team_id: str, standings_data: dict) -> dict:
-    """Return lightweight stats for prediction (standings + per-game)."""
+async def get_team_quick_stats(team_id: str, standings_data: dict, opponent_id: str = None) -> dict:
+    """Return lightweight stats for prediction (standings + per-game + schedule-based factors)."""
     standing = _parse_standings(standings_data, team_id)
+
+    stats_raw, schedule_data = await asyncio.gather(
+        get_team_statistics(team_id),
+        get_schedule(team_id),
+        return_exceptions=True,
+    )
+    if isinstance(stats_raw, Exception):     stats_raw = {}
+    if isinstance(schedule_data, Exception): schedule_data = {}
+
     try:
-        stats_raw = await get_team_statistics(team_id)
         flat = _parse_statistics(stats_raw)
         def _pct(v):
             v = float(v)
@@ -297,14 +384,27 @@ async def get_team_quick_stats(team_id: str, standings_data: dict) -> dict:
         rpg  = round(float(flat.get("avgRebounds", 0)), 1)
         spg  = round(float(flat.get("avgSteals", 0)), 1)
         bpg  = round(float(flat.get("avgBlocks", 0)), 1)
+        tov  = round(float(flat.get("avgTurnovers", 0)), 1)
+        pitp = round(float(flat.get("pointsInThePaint", flat.get("avgPointsInThePaint", 0))), 1)
+        tov_forced = round(spg + bpg * 0.4, 1)  # composite: steals + weighted blocks
     except Exception:
-        ppg = oppg = fg = tp = apg = rpg = spg = bpg = 0.0
+        ppg = oppg = fg = tp = apg = rpg = spg = bpg = tov = pitp = tov_forced = 0.0
+
+    rest_days = _parse_rest_days(schedule_data)
+    last_5    = _parse_recent_form(schedule_data, team_id, n=5)
+    h2h       = _parse_head_to_head(schedule_data, team_id, opponent_id) if opponent_id else "N/A"
 
     return {
         **standing,
         "ppg": ppg, "oppg": oppg,
         "fg_pct": fg, "three_pct": tp,
         "apg": apg, "rpg": rpg, "spg": spg, "bpg": bpg,
+        "tov": tov,
+        "points_in_paint": pitp,
+        "turnovers_forced": tov_forced,
+        "rest_days":  rest_days,
+        "last_5_form": last_5,
+        "h2h_vs_opponent": h2h,
     }
 
 

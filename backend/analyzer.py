@@ -106,14 +106,33 @@ Respond ONLY with valid JSON (no markdown fences, no extra text):
 async def analyze_team(data: dict) -> dict:
     prompt = _build_prompt(data)
 
-    response = await client.chat.completions.create(
-        model=MODEL,
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.7,
-        max_tokens=1200,
-    )
-
-    raw = response.choices[0].message.content.strip()
+    try:
+        response = await client.chat.completions.create(
+            model=MODEL,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.7,
+            max_tokens=1200,
+        )
+        raw = response.choices[0].message.content.strip()
+    except Exception as e:
+        print(f"[analyzer] API call failed: {e}")
+        return {
+            "error": str(e),
+            "championshipProbability": 0,
+            "tier": "UNKNOWN",
+            "tierEmoji": "❓",
+            "strengths": [],
+            "weaknesses": [],
+            "pathToChampionship": "",
+            "keyPlayer": "",
+            "keyPlayerRole": "",
+            "xFactor": "",
+            "verdict": f"Analysis unavailable: {e}",
+            "radarScores": {"offense": 50, "defense": 50, "starPower": 50,
+                            "consistency": 50, "depth": 50, "clutch": 50},
+            "playoffOdds": 50,
+            "finalsForecast": "Unknown",
+        }
 
     # Strip markdown fences if present
     raw = re.sub(r"^```(?:json)?\s*", "", raw)
