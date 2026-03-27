@@ -57,13 +57,29 @@
       </div>
     </section>
 
-    <!-- Today's Games CTA ──────────────────────────────── -->
+    <!-- CTAs row ───────────────────────────────────────── -->
     <section class="games-cta">
       <button class="btn-games" @click="emit('games')">
         <span class="games-icon">🏀</span>
         <div class="games-text">
           <span class="games-title">TODAY'S GAME PREDICTOR</span>
           <span class="games-sub">AI predictions for all NBA games today</span>
+        </div>
+        <span class="games-arrow">→</span>
+      </button>
+      <button class="btn-games btn-pulse" @click="emit('boxscore')">
+        <span class="games-icon">📊</span>
+        <div class="games-text">
+          <span class="games-title">PULSE — LIVE BOX SCORES</span>
+          <span class="games-sub">Results & player stats for today's games</span>
+        </div>
+        <span class="games-arrow">→</span>
+      </button>
+      <button class="btn-games btn-standings" @click="emit('standings')">
+        <span class="games-icon">🏆</span>
+        <div class="games-text">
+          <span class="games-title">COURT — LEAGUE STANDINGS</span>
+          <span class="games-sub">East · West · Power Index for all 30 teams</span>
         </div>
         <span class="games-arrow">→</span>
       </button>
@@ -114,7 +130,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 
-const emit = defineEmits(['analyze', 'games'])
+const emit = defineEmits(['analyze', 'games', 'boxscore', 'standings'])
 
 const query       = ref('')
 const teams       = ref([])
@@ -386,6 +402,9 @@ function submit() {
   width: 100%;
   max-width: 700px;
   margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   animation: slide-up 0.6s ease both;
   animation-delay: 0.35s;
 }
@@ -452,6 +471,20 @@ function submit() {
   transition: transform 0.3s;
 }
 .btn-games:hover .games-arrow { transform: translateX(4px); }
+
+.btn-pulse {
+  background: linear-gradient(135deg, rgba(0,245,255,0.08), rgba(74,222,128,0.05));
+  border-color: rgba(0,245,255,0.35);
+}
+.btn-pulse:hover { border-color: rgba(0,245,255,0.7); box-shadow: 0 0 20px rgba(0,245,255,0.15); }
+.btn-pulse .games-arrow { color: #00f5ff; }
+
+.btn-standings {
+  background: linear-gradient(135deg, rgba(245,166,35,0.08), rgba(168,85,247,0.05));
+  border-color: rgba(245,166,35,0.35);
+}
+.btn-standings:hover { border-color: rgba(245,166,35,0.7); box-shadow: 0 0 20px rgba(245,166,35,0.15); }
+.btn-standings .games-arrow { color: #f5a623; }
 
 /* ── Team grid ──────────────────────────────────────────── */
 .team-grid-section {

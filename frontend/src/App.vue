@@ -16,6 +16,8 @@
         key="search"
         @analyze="startAnalysis"
         @games="screen = 'games'"
+        @boxscore="screen = 'boxscore'"
+        @standings="screen = 'standings'"
       />
       <LoadingView
         v-else-if="screen === 'loading'"
@@ -33,6 +35,16 @@
         key="games"
         @back="reset"
       />
+      <BoxScoreView
+        v-else-if="screen === 'boxscore'"
+        key="boxscore"
+        @back="reset"
+      />
+      <StandingsView
+        v-else-if="screen === 'standings'"
+        key="standings"
+        @back="reset"
+      />
     </Transition>
   </div>
 </template>
@@ -43,6 +55,8 @@ import SearchView from './views/SearchView.vue'
 import LoadingView from './views/LoadingView.vue'
 import ResultsView from './views/ResultsView.vue'
 import GamesView from './views/GamesView.vue'
+import BoxScoreView from './views/BoxScoreView.vue'
+import StandingsView from './views/StandingsView.vue'
 
 /* ── State ─────────────────────────────────────────────── */
 const screen      = ref('search')

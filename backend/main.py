@@ -9,6 +9,8 @@ from scraper import find_team, fetch_all, get_scoreboard, parse_scoreboard, get_
 from ai_data import enrich_team_data
 from analyzer import analyze_team
 from predictor import predict_all_games
+from boxscore import get_today_results
+from standings_full import get_full_standings
 
 FRONTEND_DIST = Path(__file__).parent.parent / "frontend" / "dist"
 
@@ -72,6 +74,18 @@ async def games_today(date: str = Query(None, description="Date YYYYMMDD, defaul
         "oracleAccuracy": round(correct / completed * 100) if completed else None,
         "games":         results,
     }
+
+
+@app.get("/standings/full")
+async def standings_full():
+    """Full NBA standings with all stats, zones, streaks and league ranking."""
+    return await get_full_standings()
+
+
+@app.get("/games/results")
+async def games_results(date: str = Query(None, description="Date YYYYMMDD, defaults to today")):
+    """Fetch today's NBA game results with full box scores and player statistics."""
+    return await get_today_results(date)
 
 
 @app.post("/analyze")
